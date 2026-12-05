@@ -40,7 +40,7 @@ Needs **Node.js 24+** (it runs `.ts` files directly, no build step). `nvm use` p
 |---|---|---|---|---|
 | 1 | The agent loop | contracts, the loop, step limit, a fake model, tests | [▶ Watch](https://youtu.be/qeU2ULqRj8c) | [lecture-1](../../tree/lecture-1) |
 | 2 | Validate tool calls | tool registry, JSON Schema validator, `model_error` | [▶ Watch](https://youtu.be/zmv4Vn7tJNI) | [lecture-2](../../tree/lecture-2) |
-| 3 | A safe workspace | path confinement, no symlinks, a command menu | coming soon | [lecture-3](../../tree/lecture-3) |
+| 3 | A safe workspace | path confinement, no symlinks, a command menu | [▶ Watch](https://youtu.be/0nlzqMWtgVM) | [lecture-3](../../tree/lecture-3) |
 | 4 | coming soon | real model adapters (OpenAI, Anthropic) | | |
 
 Want the code exactly as it was at the end of a lecture? `git switch --detach lecture-2`.
