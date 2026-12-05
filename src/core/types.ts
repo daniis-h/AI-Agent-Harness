@@ -37,11 +37,22 @@ export interface Model {
   }): Promise<{ content: string; toolCalls?: ToolCall[] }>;
 }
 
-/** How a run ended. */
+/** How a run ended. A run can stop CORRECTLY without finishing the task:
+ *  completed   the model answered
+ *  step_limit  out of model turns            (maxSteps)
+ *  tool_limit  the next batch didn't fit     (maxToolCalls)
+ *  timeout     the deadline passed           (timeoutMs)
+ *  aborted     the caller cancelled          (signal)
+ *  model_error the model call itself failed */
+export type AgentStatus =
+  | 'completed' | 'step_limit' | 'tool_limit'
+  | 'timeout' | 'aborted' | 'model_error';
+
 export type AgentResult = {
-  status: 'completed' | 'step_limit' | 'aborted' | 'model_error';
+  status: AgentStatus;
   answer?: string;      // the model's final text (completed only)
   error?: string;       // why the model call failed (model_error only)
   messages: Message[];  // the full conversation, for logs and debugging
   steps: number;        // model turns used
+  toolCalls: number;    // tool calls requested (failed ones included)
 };
