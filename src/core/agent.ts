@@ -22,12 +22,16 @@ export async function runAgent(options: {
   prompt: string;
   maxSteps?: number;      // model turns (one turn can ask for many tools)
   maxToolCalls?: number;  // tool calls for the WHOLE run, failed ones too
+  maxToolCallsPerTurn?: number; // tool calls allowed in ONE turn
   timeoutMs?: number;     // a deadline for the whole run
   signal?: AbortSignal;   // cancel from outside (user pressed stop)
 }): Promise<AgentResult> {
   // Fail early with a clear message: 0, -1 or 2.5 make no sense.
   const maxSteps = positiveInt('maxSteps', options.maxSteps ?? 10);
   const maxToolCalls = positiveInt('maxToolCalls', options.maxToolCalls ?? 30);
+  const maxToolCallsPerTurn = options.maxToolCallsPerTurn === undefined
+    ? undefined
+    : positiveInt('maxToolCallsPerTurn', options.maxToolCallsPerTurn);
   const { model, tools, prompt, timeoutMs } = options;
   if (timeoutMs !== undefined) positiveInt('timeoutMs', timeoutMs);
 
@@ -80,7 +84,8 @@ export async function runAgent(options: {
       }
       // Check the WHOLE batch before running any of it: no half-done work
       // because the budget ran out in the middle.
-      if (calls.length > maxToolCalls - toolCalls) {
+      if ((maxToolCallsPerTurn !== undefined && calls.length > maxToolCallsPerTurn)
+          || calls.length > maxToolCalls - toolCalls) {
         return stop('tool_limit', step + 1);
       }
 

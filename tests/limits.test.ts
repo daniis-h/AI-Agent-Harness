@@ -69,3 +69,27 @@ test('a hanging tool is stopped by the deadline', async () => {
   assert.equal(result.status, 'timeout');
   assert.ok(Date.now() - started < 2_000);
 });
+
+test('a turn asking for more than maxToolCallsPerTurn runs zero tools', async () => {
+  const c = counter();
+  const result = await runAgent({
+    prompt: 'Go', tools: [c.tool], maxToolCallsPerTurn: 3,
+    model: scriptedModel([{ content: '', toolCalls: [1, 2, 3, 4].map(n => call(`${n}`)) }])
+  });
+  assert.equal(result.status, 'tool_limit');
+  assert.equal(c.runs(), 0);
+  assert.equal(result.toolCalls, 0);
+});
+
+test('a turn asking for exactly maxToolCallsPerTurn runs', async () => {
+  const c = counter();
+  const result = await runAgent({
+    prompt: 'Go', tools: [c.tool], maxToolCallsPerTurn: 3,
+    model: scriptedModel([
+      { content: '', toolCalls: [1, 2, 3].map(n => call(`${n}`)) },
+      { content: 'done' }
+    ])
+  });
+  assert.equal(result.status, 'completed');
+  assert.equal(c.runs(), 3);
+});

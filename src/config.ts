@@ -20,6 +20,8 @@ export const config = {
   maxSteps: positiveInt('AGENT_MAX_STEPS', 10),
   /** How many tool calls one run may make (failed calls count too). */
   maxToolCalls: positiveInt('AGENT_MAX_TOOL_CALLS', 30),
+  /** How many tool calls one model turn may ask for. */
+  maxToolCallsPerTurn: positiveInt('AGENT_MAX_TOOL_CALLS_PER_TURN', 10),
   /** A deadline for one whole run, in milliseconds. */
   timeoutMs: positiveInt('AGENT_TIMEOUT_MS', 15_000),
 } as const;

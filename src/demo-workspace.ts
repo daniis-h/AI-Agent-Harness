@@ -34,6 +34,7 @@ const model = scriptedModel([
 const result = await runAgent({
   model, tools, prompt: 'Look around',
   maxSteps: config.maxSteps, maxToolCalls: config.maxToolCalls,
+  maxToolCallsPerTurn: config.maxToolCallsPerTurn,
   timeoutMs: config.timeoutMs
 });
 for (const m of result.messages) {
