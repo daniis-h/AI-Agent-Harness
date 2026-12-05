@@ -18,4 +18,8 @@ export const config = {
   workspace: process.env.AGENT_WORKSPACE || './workspace',
   /** How many model turns one run may take. */
   maxSteps: positiveInt('AGENT_MAX_STEPS', 10),
+  /** How many tool calls one run may make (failed calls count too). */
+  maxToolCalls: positiveInt('AGENT_MAX_TOOL_CALLS', 30),
+  /** A deadline for one whole run, in milliseconds. */
+  timeoutMs: positiveInt('AGENT_TIMEOUT_MS', 15_000),
 } as const;

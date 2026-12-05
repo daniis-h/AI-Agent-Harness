@@ -32,7 +32,9 @@ const model = scriptedModel([
 ]);
 
 const result = await runAgent({
-  model, tools, prompt: 'Look around', maxSteps: config.maxSteps
+  model, tools, prompt: 'Look around',
+  maxSteps: config.maxSteps, maxToolCalls: config.maxToolCalls,
+  timeoutMs: config.timeoutMs
 });
 for (const m of result.messages) {
   if (m.role !== 'tool') continue;
