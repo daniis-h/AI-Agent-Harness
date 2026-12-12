@@ -43,16 +43,17 @@ export interface Model {
  *  tool_limit  the next batch didn't fit     (maxToolCalls)
  *  timeout     the deadline passed           (timeoutMs)
  *  aborted     the caller cancelled          (signal)
- *  model_error the model call itself failed */
+ *  model_error the model call itself failed
+ *  context_limit the task + newest turn don't fit the context (lecture 5) */
 export type AgentStatus =
   | 'completed' | 'step_limit' | 'tool_limit'
-  | 'timeout' | 'aborted' | 'model_error';
+  | 'timeout' | 'aborted' | 'model_error' | 'context_limit';
 
 export type AgentResult = {
   status: AgentStatus;
   answer?: string;      // the model's final text (completed only)
-  error?: string;       // why the model call failed (model_error only)
-  messages: Message[];  // the full conversation, for logs and debugging
+  error?: string;       // why it failed (model_error, context_limit)
+  messages: Message[];  // the FULL transcript (the model may have seen less)
   steps: number;        // model turns used
   toolCalls: number;    // tool calls requested (failed ones included)
 };

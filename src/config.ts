@@ -24,4 +24,7 @@ export const config = {
   maxToolCallsPerTurn: positiveInt('AGENT_MAX_TOOL_CALLS_PER_TURN', 10),
   /** A deadline for one whole run, in milliseconds. */
   timeoutMs: positiveInt('AGENT_TIMEOUT_MS', 15_000),
+  /** Lecture 5: characters the model may see per turn, and per tool result. */
+  maxContextChars: positiveInt('AGENT_MAX_CONTEXT_CHARS', 32_000),
+  maxToolResultChars: positiveInt('AGENT_MAX_TOOL_RESULT_CHARS', 8_000),
 } as const;

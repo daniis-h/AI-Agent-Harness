@@ -10,7 +10,8 @@
     "check": "npm run typecheck && npm test",
     "demo": "node --env-file-if-exists=.env src/demo.ts",
     "demo:workspace": "node --env-file-if-exists=.env src/demo-workspace.ts",
-    "demo:limits": "node --env-file-if-exists=.env src/demo-limits.ts"
+    "demo:limits": "node --env-file-if-exists=.env src/demo-limits.ts",
+    "demo:context": "node --env-file-if-exists=.env src/demo-context.ts"
   },
   "devDependencies": {
     "@types/node": "^24.0.0",

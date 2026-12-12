@@ -18,7 +18,8 @@ you ──▶ harness ──▶ model        "I want to read notes.txt"
            ├─▶ validate args     (lecture 2)
            ├─▶ check the path    (lecture 3)
            ├─▶ run the tool ──▶ workspace / command menu
-           └─▶ result back to the model ... until it answers
+           ├─▶ stop at the limits (lecture 4)
+           └─▶ result back, cut to fit the context (lecture 5) ... until it answers
 ```
 
 ## Quick start (2 minutes)
@@ -30,6 +31,8 @@ npm ci                    # exact versions from package-lock.json (dev tools onl
 npm run setup             # creates .env and the workspace/ folder
 npm run check             # typecheck + all tests
 npm run demo:workspace    # watch the agent try to escape the workspace (and fail)
+npm run demo:limits       # a greedy model and a hanging tool, stopped by the limits
+npm run demo:context      # a 2,000-line log and a long chat, kept inside the window
 ```
 
 Needs **Node.js 24+** (it runs `.ts` files directly, no build step). `nvm use` picks the right version from `.nvmrc`.
@@ -41,8 +44,9 @@ Needs **Node.js 24+** (it runs `.ts` files directly, no build step). `nvm use` p
 | 1 | The agent loop | contracts, the loop, step limit, a fake model, tests | [▶ Watch](https://youtu.be/qeU2ULqRj8c) | [lecture-1](../../tree/lecture-1) |
 | 2 | Validate tool calls | tool registry, JSON Schema validator, `model_error` | [▶ Watch](https://youtu.be/zmv4Vn7tJNI) | [lecture-2](../../tree/lecture-2) |
 | 3 | A safe workspace | path confinement, no symlinks, a command menu | [▶ Watch](https://youtu.be/0nlzqMWtgVM) | [lecture-3](../../tree/lecture-3) |
-| 4 | Execution limits | tool-call budget, deadlines, one cancel signal, `tool_limit` / `timeout` | coming soon | [lecture-4](../../tree/lecture-4) |
-| 5 | coming soon | keep the context under control | | |
+| 4 | Execution limits | tool-call budget, deadlines, one cancel signal, `tool_limit` / `timeout` | [▶ Watch](https://youtu.be/XTRKGg8AbpE) | [lecture-4](../../tree/lecture-4) |
+| 5 | Context control | transcript vs context, cut huge tool results, keep tool batches whole, `context_limit` | coming soon | [lecture-5](../../tree/lecture-5) |
+| 6 | coming soon | make agent execution observable | | |
 
 Want the code exactly as it was at the end of a lecture? `git switch --detach lecture-2`.
 
@@ -55,6 +59,7 @@ src/
     agent.ts       the loop
     registry.ts    tool names, checked at startup
     validate.ts    JSON Schema checks for model arguments
+    context.ts     what the model SEES: bounded tool results + recent turns
   models/        the gateway: one adapter per AI provider (fake.ts for tests)
   tools/         what the agent can DO: workspace files, a command menu
   config.ts      settings from .env, validated at startup

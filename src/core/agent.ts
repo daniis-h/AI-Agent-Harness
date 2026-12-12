@@ -5,7 +5,10 @@
 //   4. repeat until it answers without tools, or a limit stops the run
 // Lecture 4: the harness, not the model, owns three limits: model turns
 // (maxSteps), tool calls (maxToolCalls) and wall-clock time (timeoutMs).
+// Lecture 5: the harness keeps the full TRANSCRIPT, but sends the model only
+// a bounded CONTEXT (context.ts): big tool results are cut, old turns hidden.
 import type { AgentResult, AgentStatus, Message, Model, Tool } from './types.ts';
+import { boundToolResult, DEFAULT_CONTEXT, selectContext, type ContextOptions } from './context.ts';
 import { ToolRegistry } from './registry.ts';
 import { validate } from './validate.ts';
 
@@ -25,6 +28,7 @@ export async function runAgent(options: {
   maxToolCallsPerTurn?: number; // tool calls allowed in ONE turn
   timeoutMs?: number;     // a deadline for the whole run
   signal?: AbortSignal;   // cancel from outside (user pressed stop)
+  context?: Partial<ContextOptions>; // how much the model may see (lecture 5)
 }): Promise<AgentResult> {
   // Fail early with a clear message: 0, -1 or 2.5 make no sense.
   const maxSteps = positiveInt('maxSteps', options.maxSteps ?? 10);
@@ -34,6 +38,17 @@ export async function runAgent(options: {
     : positiveInt('maxToolCallsPerTurn', options.maxToolCallsPerTurn);
   const { model, tools, prompt, timeoutMs } = options;
   if (timeoutMs !== undefined) positiveInt('timeoutMs', timeoutMs);
+  const context: ContextOptions = {
+    maxContextChars: positiveInt('maxContextChars',
+      options.context?.maxContextChars ?? DEFAULT_CONTEXT.maxContextChars),
+    maxToolResultChars: positiveInt('maxToolResultChars',
+      options.context?.maxToolResultChars ?? DEFAULT_CONTEXT.maxToolResultChars)
+  };
+  // One tool result bigger than the whole window could never be shown.
+  // Catch that typo in the settings now, not on turn 7.
+  if (context.maxToolResultChars >= context.maxContextChars) {
+    throw new RangeError('maxToolResultChars must be smaller than maxContextChars');
+  }
 
   const messages: Message[] = [{ role: 'user', content: prompt }];
   // Bad or duplicate tool names fail HERE, at startup, not mid-run.
@@ -59,15 +74,28 @@ export async function runAgent(options: {
     ({ status, messages, steps, toolCalls });
   // Stopped by a signal: was it our deadline, or the caller?
   const halted = (steps: number) => stop(timedOut ? 'timeout' : 'aborted', steps);
+  // Every tool result (success or error) is cut to size BEFORE it is saved.
+  const record = (callId: string, content: string, isError: boolean) =>
+    messages.push({ role: 'tool', callId, isError,
+      content: boundToolResult(content, context.maxToolResultChars) });
 
   try {
     for (let step = 0; step < maxSteps; step++) {
       if (signal.aborted) return halted(step);
+      // What the model sees THIS turn: the task + the recent turns that fit.
+      // selectContext returns a new array, so the model can't edit our history.
+      let visible: Message[];
+      try {
+        visible = selectContext(messages, context.maxContextChars);
+      } catch (error) {
+        // Not a tool error the model could fix: the run can't go on.
+        return { ...stop('context_limit', step),
+          error: error instanceof Error ? error.message : String(error) };
+      }
       let response;
       try {
-        // A COPY of the messages: the model can't edit our history.
         response = await model.generate(
-          { messages: [...messages], tools: definitions, signal });
+          { messages: visible, tools: definitions, signal });
       } catch (error) {
         if (signal.aborted) return halted(step); // stopped on purpose
         // A MODEL problem: no model left to read an error. Stop cleanly.
@@ -96,31 +124,25 @@ export async function runAgent(options: {
         toolCalls++;
         const tool = registry.get(call.name);
         if (!tool) {
-          messages.push({ role: 'tool', callId: call.id,
-            content: `Unknown tool: ${call.name}`, isError: true });
+          record(call.id, `Unknown tool: ${call.name}`, true);
           continue;
         }
         // The border check: untrusted arguments never reach execute.
         const problems = validate(call.arguments, tool.parameters);
         if (problems.length) {
-          messages.push({ role: 'tool', callId: call.id,
-            content: `Invalid arguments: ${problems.join('; ')}`,
-            isError: true });
+          record(call.id, `Invalid arguments: ${problems.join('; ')}`, true);
           continue;
         }
         try {
           const result = await tool.execute(call.arguments, signal);
           if (signal.aborted) return halted(step + 1);
-          messages.push({ role: 'tool', callId: call.id,
-            content: JSON.stringify(result) ?? 'null', isError: false });
+          record(call.id, JSON.stringify(result) ?? 'null', false);
         } catch (error) {
           if (signal.aborted) return halted(step + 1);
           // A failing tool is not the end of the run: the model reads the
           // error on its next turn and can try something else.
-          messages.push({ role: 'tool', callId: call.id,
-            content: error instanceof Error ? error.message
-                                            : String(error),
-            isError: true });
+          record(call.id,
+            error instanceof Error ? error.message : String(error), true);
         }
       }
     }
